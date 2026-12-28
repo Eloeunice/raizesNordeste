@@ -1,0 +1,304 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+
+enum CanalPedido {
+  APP
+  TOTEM
+  BALCAO
+  PICKUP
+  WEB
+
+  @@map("canal_pedido")
+}
+
+enum StatusPedido {
+  AGUARDANDO_PAGAMENTO
+  EM_PREPARO
+  PRONTO
+  ENTREGUE
+  CANCELADO
+
+  @@map("status_pedido")
+}
+
+enum PerfilFuncionario {
+  ADMIN
+  GERENTE
+  ATENDENTE
+  COZINHA
+
+  @@map("perfil_funcionario")
+}
+
+enum StatusPagamento {
+  AGUARDANDO
+  APROVADO
+  RECUSADO
+  EXPIRADO
+
+  @@map("status_pagamento")
+}
+
+enum TipoPagamento {
+  PIX
+  CREDITO
+  DEBITO
+
+  @@map("tipo_pagamento")
+}
+
+enum TipoMovimentacao {
+  ENTRADA
+  SAIDA
+
+  @@map("tipo_movimentacao")
+}
+
+enum FinalidadeConsentimento {
+  FIDELIDADE
+  CAMPANHAS_SEGMENTADAS
+  RECEBER_PROMOCOES
+
+  @@map("finalidade_consentimento")
+}
+
+enum AcaoAuditoria {
+  CRIACAO_PEDIDO
+  MUDANCA_STATUS
+  CANCELAMENTO
+  DESCONTO
+  AJUSTE_ESTOQUE
+  ACESSO_DADOS_SENSIVEIS
+
+  @@map("acao_auditoria")
+}
+
+enum TipoAutor {
+  FUNCIONARIO
+  CLIENTE
+  SISTEMA
+
+  @@map("tipo_autor")
+}
+
+enum RegiaoUnidade {
+  NORTE
+  NORDESTE
+  CENTRO_OESTE
+  SUDESTE
+  SUL
+
+  @@map("regiao_unidade")
+}
+
+enum FormatoOperacao {
+  COMPLETA
+  REDUZIDA
+
+  @@map("formato_operacao")
+}
+
+
+model Unidade {
+  id              Int             @id @default(autoincrement())
+  nome            String
+  endereco        String
+  regiao          RegiaoUnidade
+  formatoOperacao FormatoOperacao
+
+  funcionarios  Funcionario[]
+  produtos      ProdutoUnidade[]
+  estoques      Estoque[]
+  movimentacoes MovimentacaoEstoque[]
+  pedidos       Pedido[]
+  logs          LogAuditoria[]
+
+  @@map("UNIDADE")
+}
+
+model Produto {
+  id   Int    @id @default(autoincrement())
+  nome String
+
+  unidades      ProdutoUnidade[]
+  estoques      Estoque[]
+  movimentacoes MovimentacaoEstoque[]
+  itensPedido   ItemPedido[]
+
+  @@map("PRODUTO")
+}
+
+model Cliente {
+  id             Int       @id @default(autoincrement())
+  nome           String
+  email          String    @unique
+  senhaHash      String
+  dataNascimento DateTime? @db.Date
+  saldoPontos    Int       @default(0)
+
+  pedidos        Pedido[]
+  consentimentos Consentimento[]
+
+  @@map("CLIENTE")
+}
+
+
+model Funcionario {
+  id        Int               @id @default(autoincrement())
+  nome      String
+  email     String            @unique
+  senhaHash String
+  perfil    PerfilFuncionario
+  unidadeId Int? // vazio só para ADMIN
+
+  unidade       Unidade?              @relation(fields: [unidadeId], references: [id])
+  pedidos       Pedido[]
+  movimentacoes MovimentacaoEstoque[]
+
+  @@map("FUNCIONARIO")
+}
+
+model ProdutoUnidade {
+  id            Int       @id @default(autoincrement())
+  preco         Decimal   @db.Decimal(10, 2)
+  inicioPeriodo DateTime? @db.Date
+  fimPeriodo    DateTime? @db.Date
+  ativoCardapio Boolean   @default(true)
+  unidadeId     Int
+  produtoId     Int
+
+  unidade Unidade @relation(fields: [unidadeId], references: [id])
+  produto Produto @relation(fields: [produtoId], references: [id])
+
+  @@unique([unidadeId, produtoId])
+  @@map("PRODUTOS_UNIDADE")
+}
+
+model Estoque {
+  id                 Int @id @default(autoincrement())
+  quantidadeUnitaria Int
+  unidadeId          Int
+  produtoId          Int
+
+  unidade Unidade @relation(fields: [unidadeId], references: [id])
+  produto Produto @relation(fields: [produtoId], references: [id])
+
+  @@unique([unidadeId, produtoId])
+  @@map("ESTOQUE")
+}
+
+model Consentimento {
+  id         Int                     @id @default(autoincrement())
+  finalidade FinalidadeConsentimento
+  aceito     Boolean
+  dataHora   DateTime                @default(now())
+  clienteId  Int
+
+  cliente Cliente @relation(fields: [clienteId], references: [id])
+
+  @@map("CONSENTIMENTO")
+}
+
+model LogAuditoria {
+  id            Int           @id @default(autoincrement())
+  dataHora      DateTime      @default(now())
+  acao          AcaoAuditoria
+  entidade      String
+  registroId    Int // sem FK: a tabela depende de "entidade"
+  descricao     String?
+  valorAnterior String?
+  valorNovo     String?
+  tipoAutor     TipoAutor
+  autorId       Int? // sem FK: a tabela depende de "tipoAutor"
+  unidadeId     Int?
+
+  unidade Unidade? @relation(fields: [unidadeId], references: [id])
+
+  @@map("LOG_AUDITORIA")
+}
+
+
+model Pedido {
+  id                   Int          @id @default(autoincrement())
+  canalPedido          CanalPedido
+  numeroAcompanhamento Int
+  status               StatusPedido @default(AGUARDANDO_PAGAMENTO)
+  desconto             Decimal      @default(0) @db.Decimal(10, 2)
+  pontosUsados         Int          @default(0)
+  total                Decimal      @db.Decimal(10, 2)
+  motivoCancelamento   String?
+  criadoEm             DateTime     @default(now())
+  clienteId            Int? // opcional só no BALCAO
+  unidadeId            Int
+  funcionarioId        Int? // obrigatório no BALCAO
+
+  cliente     Cliente?     @relation(fields: [clienteId], references: [id])
+  unidade     Unidade      @relation(fields: [unidadeId], references: [id])
+  funcionario Funcionario? @relation(fields: [funcionarioId], references: [id])
+  itens       ItemPedido[]
+  pagamentos  Pagamento[]
+
+  @@map("PEDIDO")
+}
+
+model ItemPedido {
+  id            Int     @id @default(autoincrement())
+  quantidade    Int
+  precoUnitario Decimal @db.Decimal(10, 2)
+  pedidoId      Int
+  produtoId     Int
+
+  pedido        Pedido                @relation(fields: [pedidoId], references: [id])
+  produto       Produto               @relation(fields: [produtoId], references: [id])
+  movimentacoes MovimentacaoEstoque[]
+
+  @@map("PRODUTOS_PEDIDO")
+}
+
+model Pagamento {
+  id           Int             @id @default(autoincrement())
+  status       StatusPagamento
+  tipo         TipoPagamento
+  valor        Decimal         @db.Decimal(10, 2)
+  idTransacao  String?
+  motivoRecusa String?
+  processadoEm DateTime?
+  pedidoId     Int
+
+  pedido Pedido @relation(fields: [pedidoId], references: [id])
+
+  @@map("PAGAMENTO")
+}
+
+
+model MovimentacaoEstoque {
+  id               Int              @id @default(autoincrement())
+  dataHora         DateTime         @default(now())
+  tipo             TipoMovimentacao
+  quantidade       Int
+  produtoId        Int
+  unidadeId        Int
+  produtosPedidoId Int? // preenchido na saída por venda
+  funcionarioId    Int? // obrigatório na ENTRADA
+
+  produto     Produto      @relation(fields: [produtoId], references: [id])
+  unidade     Unidade      @relation(fields: [unidadeId], references: [id])
+  itemPedido  ItemPedido?  @relation(fields: [produtosPedidoId], references: [id])
+  funcionario Funcionario? @relation(fields: [funcionarioId], references: [id])
+
+  @@map("MOVIMENTACAO_ESTOQUE")
+}
