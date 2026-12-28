@@ -1,0 +1,15 @@
+
+services:
+  postgres:
+    image: postgres:17
+    volumes:
+      - raizes_dados:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: raizes
+    ports:
+      - "5432:5432"
+
+volumes:
+  raizes_dados:

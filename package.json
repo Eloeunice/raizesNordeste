@@ -1,0 +1,39 @@
+{
+  "name": "projeto-final-ads",
+  "version": "1.0.0",
+  "description": "Projeto Backend para rede de lanchonetes",
+  "main": "index.js",
+  "scripts": {
+    "test": "jest",
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "seed": "npx prisma db seed"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Eloeunice/raizesNordeste.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Eloeunice/raizesNordeste/issues"
+  },
+  "homepage": "https://github.com/Eloeunice/raizesNordeste#readme",
+  "dependencies": {
+    "@prisma/client": "^7.10.1",
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "nodemon": "^3.1.14",
+    "swagger-ui-express": "^5.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "jest": "^30.5.2",
+    "prisma": "^8.0.1",
+    "supertest": "^7.3.2"
+  }
+}
