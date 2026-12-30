@@ -1,21 +1,11 @@
 import { Router } from "express"
+import { validar } from "../middlewares/validar.js"
+import { logarUsuarioSchema } from "../schemas/auth.schema.js"
 
 const authRoutes = Router()
 
-// CADASTRO DE CLIENTE
-authRoutes.post('/cadastro',(req, res) => {
- res.send("Cadastro de cliente")
-})
-
-
-// CADASTRO DE FUNCIONÁRIOS
-authRoutes.post('/cadastro/funcionario',(req, res) => {
- res.send("Cadastro de funcionario")
-})
-
-
 // LOGIN
-authRoutes.post('/login',(req, res) => {
+authRoutes.post('/login',validar(logarUsuarioSchema),(req, res) => {
  res.send("Login")
 })
 
