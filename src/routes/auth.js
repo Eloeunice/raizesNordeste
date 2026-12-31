@@ -1,12 +1,11 @@
-import { Router } from "express"
-import { validar } from "../middlewares/validar.js"
-import { logarUsuarioSchema } from "../schemas/auth.schema.js"
+import { Router } from "express";
+import { validar } from "../middlewares/validar.js";
+import { logarUsuarioSchema } from "../schemas/auth.schema.js";
+import { logarUsuario } from "../controllers/auth.controller.js";
 
-const authRoutes = Router()
+const authRoutes = Router();
 
 // LOGIN
-authRoutes.post('/login',validar(logarUsuarioSchema),(req, res) => {
- res.send("Login")
-})
+authRoutes.post("/login", validar(logarUsuarioSchema), logarUsuario);
 
-export default authRoutes
+export default authRoutes;
