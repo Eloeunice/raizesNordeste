@@ -1,12 +1,17 @@
-import { Router } from "express"
-import { validar } from "../middlewares/validar.js"
-import { cadastrarFuncionarioSchema } from "../schemas/funcionario.schema.js"
+import { Router } from "express";
+import { validar } from "../middlewares/validar.js";
+import { autenticar } from "../middlewares/autenticar.js";
+import { autorizar } from "../middlewares/autorizar.js";
+import { cadastrarFuncionarioSchema } from "../schemas/funcionario.schema.js";
 
-const funcionarioRoutes = Router()
+const funcionarioRoutes = Router();
 
 // CADASTRO DE FUNCIONÁRIOS
-funcionarioRoutes.post('/',validar(cadastrarFuncionarioSchema),(req, res) => {
- res.send("Cadastro de funcionario")
-})
+funcionarioRoutes.post(
+  "/",
+  autenticar,
+  autorizar("ADMIN"),
+  validar(cadastrarFuncionarioSchema),
+);
 
-export default funcionarioRoutes
+export default funcionarioRoutes;
